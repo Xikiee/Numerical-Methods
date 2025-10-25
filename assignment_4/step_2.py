@@ -4,65 +4,73 @@ import scipy.sparse as sps
 import scipy.sparse.linalg as spss
 
 #implicit
+
 ####### Part A
 
+def implicit_nodiff(nx):
 
-x_end = 1 # meter
-tend = 4
-d = 1e-3
-c_l = 1
-c_r = 0
-kr = 1.2 #per second
+    nt = 1000
+    x_end = 1 # meter
+    tend = 4
 
-# mew = volumetric flow / cross sectional area
-diam = 0.04 # meter
-flow = 6.3e-4 #m^3/s
-mew = flow / (np.pi*(diam**2)/4)
-
-def implicit(nx, nt):
     dx = x_end/nx
     dt = tend/nt
+
+    d = 1e-3
+    c_l = 1
+    c_r = 0
+    kr = 1.2 #per second
+
+    # mew = volumetric flow / cross sectional area
+    diam = 0.04 # meter
+    flow = 6.3e-4 #m^3/s
+    mew = flow / (np.pi*(diam**2)/4)
+
+
     x = np.linspace(0,x_end,nx +1)
     c = np.zeros(nx+1)
     c[0] = c_l
     c[nx] = c_r
     #t = np.linspace(0,tend,nt+1)
     fo = d*dt/dx**2
-    t = 0
 
+    t = 0
     iplot = 0
+
     plt.ion()
     figure, ax = plt.subplots(figsize = (10,5))
     line = []
     line += ax.plot(x,c)
     plt.title(f"Time = {t:5.3f} s")
-    plt.xlabel("Axial position")
-    plt.ylabel("concentration")
+    plt.xlabel("Axial position [m]")
+    plt.ylabel("concentration [mol/m^3]")
     plt.xlim(0,x_end)
     plt.ylim(0,max(c_l,c_r))
     plt.grid()
 
-    A = sps.diags([ - mew*dt/(dx), -1 - (-kr)*dt + mew*dt/dx],[0,1], shape = (nx+1,nx+1))
+
+    A = sps.diags([-mew*dt/dx, 1 -(-kr)*dt + mew*dt/dx],[-1,0], shape = (nx+1,nx+1))
     A = sps.csr_matrix(A) #efficient to solve using ludecomp
     A[0,0] = 1
     A[0,1] = 0
     A[nx,nx] = 1
     A[nx,nx-1] = -1 #-1 for xero gradient # 0 for...
     for i in range(1, nx):
-        if i*dx <0.1 or i*dx>0.9:
-            A[i,i] = A[i,i] - kr*dt
+        if dx*i < 0.1 or dx*i>0.9:
+            A[i, i] = A[i,i] - kr*dt 
+
 
     for n in range (nt):
         t += dt
         c_old = np.copy(c)#do not store the solution for every time step
-    
+
         b = c_old
         b[nx]=0
         c = sps.linalg.spsolve(A,b)
 
         iplot +=1
         if (iplot % 10 == 0):
-            plt.title(f"Time = {t:5.3f} s")
+            plt.title(f"Concentration at Different Axial Position, Grid points = {nx}, Time = {t:5.3f} s", fontweight = 'bold')
             line[0].set_ydata(c)
             figure.canvas.draw()
             figure.canvas.flush_events()
@@ -71,34 +79,48 @@ def implicit(nx, nt):
     plt.pause(40)
     plt.show()
 
-implicit(10, 1000)
+implicit_nodiff(100)
+# implicit_nodiff(50) #graphing for different grid points, but commented out for fast run
+# implicit_nodiff(20)
+# implicit_nodiff(5)
+# The graph becomes more rigid as the number of grid points decrease
+# Exact solutions are only when the length equals to a multiple of length/#gridpoints. everything else is extrapolated from in between the points. 
+# if the number of grid points is small this is a huge difference to the exact solution
 
 
-####### part B
-#implement the diffusion term. 
+##### Part B and C
+def implicit(nx,nt):
+    x_end = 1 # meter
+    tend = 4
 
-
-def implicit_ft_diffusion(nx, nt):
     dx = x_end/nx
     dt = tend/nt
-    
+
+    d = 1e-3
+    c_l = 1
+    c_r = 0
+    kr = 1.2 #per second
+
+    # mew = volumetric flow / cross sectional area
+    diam = 0.04 # meter
+    flow = 6.3e-4 #m^3/s
+    mew = flow / (np.pi*(diam**2)/4)
     x = np.linspace(0,x_end,nx +1)
     c = np.zeros(nx+1)
     c[0] = c_l
     c[nx] = c_r
     #t = np.linspace(0,tend,nt+1)
     fo = d*dt/dx**2
+
     t = 0
-
-
     iplot = 0
     plt.ion()
     figure, ax = plt.subplots(figsize = (10,5))
     line = []
     line += ax.plot(x,c)
     plt.title(f"Time = {t:5.3f} s")
-    plt.xlabel("Axial position")
-    plt.ylabel("concentration")
+    plt.xlabel("Axial position [m]")
+    plt.ylabel("Concentration [mol/m^3]")
     plt.xlim(0,x_end)
     plt.ylim(0,max(c_l,c_r))
     plt.grid()
@@ -110,33 +132,30 @@ def implicit_ft_diffusion(nx, nt):
     A[nx,nx] = 1
     A[nx,nx-1] = -1 #-1 for xero gradient # 0 for...
     for i in range(1, nx):
-        if i*dx <0.1 or i*dx>0.9:
-            A[i,i] = A[i,i] - kr*dt
+        if i*dx < 0.1 or i*dx>0.9:
+            A[i, i] = A[i,i] - kr*dt 
+
 
     for n in range (nt):
         t += dt
         c_old = np.copy(c)#do not store the solution for every time step
-    
         b = c_old
         b[nx]=0
         c = sps.linalg.spsolve(A,b)
-
-
         iplot +=1
         if (iplot % 10 == 0):
-            plt.title(f"Time = {t:5.3f} s")
+            plt.title(f"Concentration at Different Axial Position, Grid points = {nx}, Time steps = {nt}, Time = {t:5.3f} s", fontweight = 'bold')
             line[0].set_ydata(c)
             figure.canvas.draw()
             figure.canvas.flush_events()
             iplot = 0
-
     plt.pause(40)
     plt.show()
+    return c
 
-implicit_ft_diffusion(100, 1000)
+c_im = implicit(100,1000)
+# print(c_im) #compare with the c of step 1 a
 
-######## part C
+###### Part D
 
-#what happens if you use 200 times steps
-implicit_ft_diffusion(100, 200)
-#nothing happens visual, I assume that the solutinos are more accurate as more points are calculated 
+implicit(100,200)

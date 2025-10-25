@@ -11,6 +11,7 @@ flow_n = -11.2*(10**-4) #[m^3s^-1] flow of nitrogen, negative as flowing opposit
 
 ########### part a
 
+
 #implement the simpson ntegration scheme as a generic function, accepting (x,y)
 
 def simpson(x, y):
@@ -32,6 +33,7 @@ solution_list = []
 error_list = []
 r = ['nan']
 
+
 for i in range (len(N)):
     x_ex = np.linspace(0,np.pi,N[i])
     y_ex = np.sin(x_ex)
@@ -42,33 +44,31 @@ for i in range (len(N)):
     if i> 0:
         r.append(np.log(error_list[i]/error_list[i-1])/np.log(N[i-1] / N[i]))
 
-
 plt.plot(N[1:],r[1:], label = 'Rate of Convergence') #first value is nan, only plotting after the first one
 plt.plot(N[1:],error_list[1:], label = 'Relative Error')
-plt.title('Simposons Rule', fontweight = 'bold')
+plt.title('Simpsons Rule', fontweight = 'bold')
 plt.xlabel('Number of Steps')
 plt.ylabel('Value')
 plt.legend()
 plt.grid()
 plt.show()
 
+
+
 ####### Part B
 
 #compute the loss of A in moles when flushing
-#as reactor reaches steady state by 4 seconds, the concentration values at 4 seconds should be the same as it would be at 1 hour
+#as reactor reaches steady state by 4 seconds, the concentration values at 4 seconds should be the same as it would be at 1 hour 
 
 #using 100 grid points and 1000 timesteps
 nx = 100
 nt = 1000
 
-
 x_end = 1 # meter
 tend = 4
 
-
 dx = x_end/nx
 dt = tend/nt
-
 
 d = 1e-3
 c_l = 1
@@ -91,6 +91,7 @@ c[nx] = c_r
 fo = d*dt/dx**2
 t = 0
 
+
 for n in range (nt):
     t += dt
     c_old = np.copy(c)#do not store the solution for every time step
@@ -106,27 +107,11 @@ for n in range (nt):
 # c is the y values
 # x vlaues
 x_val = np.linspace(0,1,100)
+
 c_sum = simpson(x_val,c)
+
 #sum in moles = concentration sum * volume
+
 sum = c_sum*x_end*np.pi*(diam**2)/4
+
 print(f'{sum} moles is lost during flushing')
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

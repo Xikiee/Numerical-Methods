@@ -2,6 +2,11 @@ import numpy as np
 import matplotlib.pyplot as plt
 import scipy.sparse as sps
 import scipy.sparse.linalg as spss
+import scipy.integrate as sp
+
+sp.solve_ivp
+
+info(sp.solve_ivp)
 
 flow_n = 11.2*(10**-4) #[m^3s^-1] flow of nitrogen, negative as flowing opposite to previous
 
@@ -41,7 +46,7 @@ A[nx,nx-1] = -1 #-1 for xero gradient # 0 for...
 
 for i in range(1, nx):
     if i*dx < 0.1 or i*dx>0.9:
-        A[i, i] = A[i,i] - kr*dt
+        A[i, i] = A[i,i] - kr*dt 
 
 for n in range (nt):
     c_old = np.copy(c)#do not store the solution for every time step
@@ -50,10 +55,18 @@ for n in range (nt):
     c = sps.linalg.spsolve(A,b)
 
 #### Starting the Flush ###
+def simpson(x, y):
+    sum = 0
+    dx = (x[1]-x[0])
+    for i in range(len(x)):
+        if i>0 and i<len(x)-1:
+            sum += (dx/6) * (y[i-1]+4*y[i]+y[i+1])
+    return sum
 
 def flush(t_e,plot): #making it into a definition in order to take the concentration plot at arbitraty times
     c_2 = np.copy(c)
     outflow = [] # Total outflow of A at specific times
+    t_x = np.linspace(0,x_end,nx)
 
     mew_2 = flow_n / (np.pi*(diam**2)/4)
     B = sps.diags([(fo), -(1+mew_2*dt/dx + 2*fo + kr*dt), (fo + mew_2*dt/dx)], [-1,0,1], shape = (nx+1, nx + 1))
@@ -84,7 +97,8 @@ def flush(t_e,plot): #making it into a definition in order to take the concentra
         b = c_old
         b[nx]=0
         c_2 = sps.linalg.spsolve(B,b)
-        outflow.append(np.sum(np.abs(c_old-c_2)))
+        outflow.append(np.abs(simpson(t_x, c_old)-simpson(t_x, c_2))) 
+
 
         if plot == 'plot':
             iplot +=1
@@ -97,11 +111,10 @@ def flush(t_e,plot): #making it into a definition in order to take the concentra
     if plot == 'plot':
         plt.pause(40)
         plt.show()
+        plt.ioff()
     return c_2, outflow
 
-
 flush(1.4, 'plot') #Ploting to check
-
 
 ###### Part B
 c_00 = flush(0, 'noplot')[0]
@@ -109,7 +122,6 @@ c_01 = flush(0.2, 'noplot')[0]
 c_02 = flush(0.5, 'noplot')[0]
 c_03 = flush(0.8, 'noplot')[0]
 c_04 = flush(1.3, 'noplot')[0]
-
 
 plt.plot(x,c_00, label = 't = 0 s')
 plt.plot(x,c_01, label = 't = 0.2 s')
@@ -125,9 +137,7 @@ plt.legend()
 plt.grid()
 plt.show()
 
-
 # After 1.4 seconds the concentration of A is negligebly small therefore the entire bed is 0 after 1.4 seconds
-
 
 ##### Part C
 t_x = np.linspace(0,1.4,int(1.4*nt/tend))
@@ -139,23 +149,7 @@ plt.ylabel('Concentration [mol/m^3]')
 plt.grid()
 plt.show()
 
-
 ##### Part D
-
-
-def simpson(x, y):
-    sum = 0
-    dx = (x[1]-x[0])
-    for i in range(len(x)):
-        if i>0 and i<len(x)-1:
-            sum += (dx/6) * (y[i-1]+4*y[i]+y[i+1])
-    return sum
-
 
 print (f'{simpson(t_x, outflow)* np.pi * (diam**2)/4 * x_end} moles is lost during flushing with reaction')
 print (f'0.0005894999795562995 moles is lost during flushing without reaction')
-
-
-
-
-
